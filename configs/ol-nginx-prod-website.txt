@@ -1,0 +1,57 @@
+server {
+        listen       80;
+         server_name  oneloadpk.com www.oneloadpk.com;
+        proxy_http_version 1.1;
+        return 301 https://oneloadpk.com$request_uri;
+
+        }
+
+server {
+
+        listen       443 ssl ;
+        #listen       [::]:443 http ssl ;
+        server_name oneloadpk.com www.oneloadpk.com;
+        ssl_certificate "/etc/ssl/oneloadpk/oneload_chain.crt";
+        ssl_certificate_key "/etc/ssl/oneloadpk/oneloadpk.key";
+        #ssl_trusted_certificate "/etc/ssl/oneloadpk/gd_bundle-g2-g1.crt"; 
+        ssl_session_cache shared:SSL:1m;
+        ssl_session_timeout  10m;
+        ssl_ciphers HIGH:!aNULL:!MD5;
+        ssl_prefer_server_ciphers on;
+        client_max_body_size 500M;
+        proxy_read_timeout 600s;
+
+
+
+        location / {
+        #proxy_pass          http://127.0.0.1:8162;
+        proxy_pass          http://127.0.0.1:3000;
+        #underscores_in_headers on;
+        proxy_http_version  1.1;
+        proxy_set_header    Upgrade         $http_upgrade;
+        proxy_set_header    X-Real-Ip       $remote_addr;
+        proxy_set_header    Connection      "upgrade";
+        proxy_set_header    Host            $host;
+        proxy_cache_bypass  $http_upgrade;
+        client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+        }
+
+       location /api/ {
+       proxy_pass          http://10.20.73.8:4000;
+       #underscores_in_headers on;
+       proxy_http_version  1.1;
+       proxy_set_header    Upgrade         $http_upgrade;
+       proxy_set_header    X-Real-Ip       $remote_addr;
+       proxy_set_header    Connection      "upgrade";
+       proxy_set_header    Host            $host;
+       proxy_cache_bypass  $http_upgrade;
+       client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+        }
+
+      location /app-ads {
+        root /opt/oneload/oneload-website/;
+        }
+
+}

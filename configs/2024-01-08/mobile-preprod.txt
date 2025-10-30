@@ -1,0 +1,63 @@
+server {
+       listen       80;
+         server_name  mobile-preprod.onezapp.pk www.mobile-preprod.onezapp.pk;
+        return 301 https://mobile-preprod.onezapp.pk$request_uri;
+
+        }
+
+server {
+
+#          listen 80;
+        listen 443 ssl; 
+        ssl_certificate "/etc/ssl/onezapp/onezapp_pk_chain.crt";
+        ssl_certificate_key "/etc/ssl/onezapp/onezapp.key";
+         server_name mobile-preprod.onezapp.pk;
+        client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+
+        location /imgs/ {
+        root    /opt/onezapp_admin_web/files/;
+        #index index.html;
+        }
+        location / {
+
+                root /var/www/html/;
+                index index.html;
+        }
+        location /onezapp/rest/ {
+       proxy_pass          http://10.20.82.12:8080;
+       proxy_http_version  1.1;
+       proxy_set_header    Upgrade         $http_upgrade;
+       proxy_set_header    X-Real-Ip       $remote_addr;
+       proxy_set_header    Connection      "upgrade";
+       proxy_set_header    Host            $host;
+       proxy_cache_bypass  $http_upgrade;
+       client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+        proxy_connect_timeout 600s;
+        }
+       location /api/ {
+       proxy_pass          http://10.20.81.12:8080;
+       proxy_http_version  1.1;
+       proxy_set_header    Upgrade         $http_upgrade;
+       proxy_set_header    X-Real-Ip       $remote_addr;
+       proxy_set_header    Connection      "upgrade";
+       proxy_set_header    Host            $host;
+       proxy_cache_bypass  $http_upgrade;
+       client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+        proxy_connect_timeout 600s;
+        }
+        location /onezapp-api/ {
+       proxy_pass          http://10.20.81.12:4000;
+       proxy_http_version  1.1;
+       proxy_set_header    Upgrade         $http_upgrade;
+       proxy_set_header    X-Real-Ip       $remote_addr;
+       proxy_set_header    Connection      "upgrade";
+       proxy_set_header    Host            $host;
+       proxy_cache_bypass  $http_upgrade;
+       client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+        proxy_connect_timeout 600s;
+        }
+}

@@ -1,0 +1,164 @@
+### Nginx ###
+
+server { 
+	listen 0.0.0.0:80;
+	server_name 
+	location optional_modifier location_match {
+
+	}
+}
+
+
+by default set ip: 0.0.0.0:80
+				 : 1.1.1.1:80
+				 : 0.0.0.0:8080
+
+optional_modifier:  Defines what Nginx should check the request URI against.
+	none:
+	=: If an equal sign is used, this block will be considered a match if the request URI exactly matches the location given
+	~: If a tilde modifier is present, this location will be interpreted as a case-sensitive regular expression match.
+
+
+1- First, Nginx looks for an exact match. If a location block using the = modifier is found to match the request URI exactly, this location block is immediately selected to serve the request.
+2- It discovers the longest matching prefix location for the given request URI, which it then evaluates as follows:
+	a- If the longest matching prefix location has the ^~ modifier, then Nginx will immediately end its search and select this location to serve the request.
+
+3- 
+
+rewrite
+
+rewrite regex replacement-url [flag];
+
+https://portal-dev.onezapp.pk/log_api/test/api/onezapp-oauth/emi/user-login
+
+remove /log_api/test/ from the above line and send rest of the request to proxy
+rewrite ^/log_api/test(/.*)$ $1 break;
+
+        location /log_api/ {
+       rewrite ^/log_api/test(/.*)$ $1 break;
+        proxy_pass          http://10.100.79.164:5001;
+       proxy_http_version  1.1;
+       proxy_set_header    Upgrade         $http_upgrade;
+       proxy_set_header    X-Real-Ip       $remote_addr;
+       proxy_set_header    Connection      "upgrade";
+       proxy_set_header    Host            $host;
+       proxy_cache_bypass  $http_upgrade;
+        }
+
+
+
+http {
+    log_format upstream_time 'Client_IP=[$remote_addr] Local_Time=[$time_local] Request="$request" Status=$status Body_bytes_sent=$body_bytes_sent Http_referer="$http_referer" "$http_user_agent" rt=$request_time uct="$upstream_connect_time" uht="$upstream_header_time" urt="$upstream_response_time"';
+
+server {
+        listen       80;
+         server_name  portal-dev.onezapp.pk www.portal-uat.onezapp.pk;
+        return 301 https://portal-dev.onezapp.pk$request_uri;
+
+        }
+
+server {
+
+         listen 443 ssl; 
+         ssl_certificate /etc/ssl/onezapp/onezapp_pk_chain.crt; 
+         ssl_certificate_key /etc/ssl/onezapp/onezapp.key;  
+         server_name portal-dev.onezapp.pk;
+        client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+
+        location /imgs/ {
+        root    /opt/onezapp_admin_web/files/;
+        #index index.html;
+        }
+        location / {
+       proxy_pass          http://10.100.79.162:5200;
+       proxy_http_version  1.1;
+       proxy_set_header    Upgrade         $http_upgrade;
+       proxy_set_header    X-Real-Ip       $remote_addr;
+       proxy_set_header    Connection      "upgrade";
+       proxy_set_header    Host            $host;
+       proxy_cache_bypass  $http_upgrade;
+       client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+
+        }
+
+        location /onezapp-api/ {
+       proxy_pass          http://10.100.79.162:5300;
+       proxy_http_version  1.1;
+       proxy_set_header    Upgrade         $http_upgrade;
+       proxy_set_header    X-Real-Ip       $remote_addr;
+       proxy_set_header    Connection      "upgrade";
+       proxy_set_header    Host            $host;
+       proxy_cache_bypass  $http_upgrade;
+       client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+        }
+        location /token_api/ {
+
+       rewrite ^/token_api/test(/.*)$ $1 break;
+        proxy_pass          http://10.100.79.164:5001;
+       proxy_http_version  1.1;
+       proxy_set_header    Upgrade         $http_upgrade;
+       proxy_set_header    X-Real-Ip       $remote_addr;
+       proxy_set_header    Connection      "upgrade";
+       proxy_set_header    Host            $host;
+       proxy_cache_bypass  $http_upgrade;
+       client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+        }
+
+        location /api/user_management/ {
+        rewrite ^/api/user_management(/.*)$ $1 break;
+       proxy_pass          http://10.100.79.163:5018;
+       proxy_http_version  1.1;
+       proxy_set_header    Upgrade         $http_upgrade;
+       proxy_set_header    X-Real-Ip       $remote_addr;
+       proxy_set_header    Connection      "upgrade";
+       proxy_set_header    Host            $host;
+       proxy_cache_bypass  $http_upgrade;
+       client_max_body_size 1024M;
+        proxy_read_timeout 600s;
+        }
+
+}
+
+
+
+http://10.100.79.164:5002/emi/me
+
+
+    location /api/user_management/ {
+        # Proxy the request to the authentication service
+        rewrite ^/api/user_management(/.*)$ /emi/me/ break;
+        proxy_pass  http://10.100.79.164:5001/emi/me/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Define a variable to store the result of authentication
+        set $authentication_result 0;
+
+        # If authentication succeeds (status code 200), set the variable to 1
+        if ($upstream_status = 200) {
+            set $authentication_result 1;
+        }
+
+        # Proxy the request to the backend service only if authentication is successful
+        if ($authentication_result = 1) {
+            proxy_pass http://10.100.79.163:5018$request_uri;
+            # Additional proxy headers can be added here if needed
+        } else {
+            # Optionally, handle cases where authentication fails (e.g., return an error)
+            return 403;  # Forbidden
+        }
+    }
+
+
+
+
+
+
+URI=/base_url/change_url/test/indexfile
+Request_URI=/base_url/change_url/test/indexfile
